@@ -7,10 +7,14 @@
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #startBtn{position:fixed;z-index:1;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translate(-50%,16px);padding:14px 34px;border:1px solid #ff9ac7;border-radius:999px;background:linear-gradient(135deg,#ff4f9a,#d91c73);box-shadow:0 0 28px #ff4f9a88;color:#fff;font:600 1rem system-ui,sans-serif;letter-spacing:.04em;opacity:0;pointer-events:none;transition:opacity .5s ease,transform .5s ease;cursor:pointer}
+  #startBtn.visible{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+  #startBtn.leaving{opacity:0;transform:translate(-50%,16px);pointer-events:none}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
+<button id="startBtn" type="button">Empezar</button>
 <script>
 
 const TAU = Math.PI * 2;
@@ -27,7 +31,7 @@ const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const LIGHT = norm([-0.35, 0.55, 0.78]);
 
-const PTS = [], HAIR = [], CONN = [];
+const PTS = [], HAIR = [], CONN = [], CAT = [];
 const surfSamples = [];               
 function put(arr, p, c, v, seed, flag) { arr.push(p[0], p[1], p[2], c[0], c[1], c[2], v[0], v[1], v[2], seed, flag); }
 
@@ -216,6 +220,64 @@ function addStem(a, ctrl, b, rad) {
   }
 }
 
+function addCatEllipsoid(center, radii, count, color, variation) {
+  for (let i = 0; i < count; i++) {
+    const z = rnd(-1, 1), th = rnd(0, TAU), ring = Math.sqrt(1 - z * z);
+    const normal = [ring * Math.cos(th), z, ring * Math.sin(th)];
+    const p = [0, 1, 2].map(q => center[q] + normal[q] * radii[q]);
+    const shade = 0.78 + 0.22 * Math.max(0, normal[2]) + rnd(-variation, variation);
+    put(CAT, p, color.map(channel => clamp(channel * shade)), [0, 0, 0], rand(), 0);
+  }
+}
+
+function addCatLimb(a, b, radius, count, color) {
+  const axis = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+  const side = norm(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+  const other = cross(axis, side);
+  for (let i = 0; i < count; i++) {
+    const t = rnd(0, 1), angle = rnd(0, TAU);
+    const p = [0, 1, 2].map(q => a[q] + (b[q] - a[q]) * t +
+      radius * (side[q] * Math.cos(angle) + other[q] * Math.sin(angle)));
+    const shade = 0.78 + 0.22 * rnd(0, 1);
+    put(CAT, p, color.map(channel => channel * shade), [0, 0, 0], rand(), 0);
+  }
+}
+
+function addCatEar(side) {
+  for (let i = 0; i < 4200; i++) {
+    const t = rnd(0, 0.96), angle = rnd(0, TAU);
+    const x = side * (0.53 + 0.25 * t) + 0.31 * (1 - t) * Math.cos(angle);
+    const z = -1.48 + 0.28 * (1 - t) * Math.sin(angle);
+    put(CAT, [x, 2.38 + 0.88 * t, z], [0.045, 0.05, 0.07], [0, 0, 0], rand(), 0);
+  }
+  for (let i = 0; i < 1200; i++) {
+    const t = rnd(0.08, 0.82), across = rnd(-1, 1);
+    put(CAT, [side * (0.53 + 0.25 * t + 0.20 * (1 - t) * across), 2.43 + 0.72 * t,
+      -1.16 + 0.012 * Math.abs(across)], [0.19, 0.07, 0.12], [0, 0, 0], rand(), 0);
+  }
+}
+
+function buildCat() {
+  const fur = [0.13, 0.14, 0.17];
+  addCatEllipsoid([0, -0.88, -1.72], [0.78, 1.02, 0.5], 26000, fur, 0.12);
+  addCatEllipsoid([0, 0.58, -1.67], [0.45, 0.58, 0.42], 10000, fur, 0.12);
+  addCatEllipsoid([0, 1.92, -1.67], [0.91, 0.75, 0.56], 28000, fur, 0.12);
+  addCatEar(-1); addCatEar(1);
+  addCatEllipsoid([-0.34, 1.98, -1.04], [0.15, 0.19, 0.065], 1800, [0.12, 0.92, 0.34], 0.08);
+  addCatEllipsoid([0.34, 1.98, -1.04], [0.15, 0.19, 0.065], 1800, [0.12, 0.92, 0.34], 0.08);
+  addCatEllipsoid([-0.34, 1.98, -0.963], [0.045, 0.13, 0.025], 700, [0.008, 0.018, 0.012], 0.04);
+  addCatEllipsoid([0.34, 1.98, -0.963], [0.045, 0.13, 0.025], 700, [0.008, 0.018, 0.012], 0.04);
+  addCatEllipsoid([0, 1.72, -0.99], [0.09, 0.06, 0.045], 500, [0.34, 0.12, 0.2], 0.05);
+  addCatLimb([-0.58, 0.12, -1.18], [-0.32, -1.25, 0.12], 0.19, 6500, fur);
+  addCatLimb([0.58, 0.12, -1.18], [0.32, -1.25, 0.12], 0.19, 6500, fur);
+  addCatEllipsoid([-0.32, -1.25, 0.12], [0.25, 0.19, 0.2], 2200, fur, 0.1);
+  addCatEllipsoid([0.32, -1.25, 0.12], [0.25, 0.19, 0.2], 2200, fur, 0.1);
+  addCatEllipsoid([-0.42, -1.85, -1.42], [0.32, 0.23, 0.34], 3200, fur, 0.1);
+  addCatEllipsoid([0.42, -1.85, -1.42], [0.32, 0.23, 0.34], 3200, fur, 0.1);
+  addCatLimb([0.64, -1.42, -1.66], [1.32, -1.18, -1.55], 0.13, 3500, fur);
+  addCatEllipsoid([1.32, -1.18, -1.55], [0.16, 0.16, 0.16], 1200, fur, 0.1);
+}
+
 function buildScene() {
   const root = [0.12, -2.5, -0.35];
   const F = [
@@ -267,10 +329,11 @@ function buildScene() {
   }
 }
 buildScene();
+buildCat();
 
 const VS = `
 attribute vec3 aPos, aCol, aVec; attribute vec2 aSF;
-uniform mat3 uR; uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair;
+uniform mat3 uR; uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair, uRevealY, uReveal, uFlowerScale, uShiftX, uShiftY;
 varying vec4 vC;
 vec3 flow(vec3 p, float t){
   return vec3(
@@ -280,7 +343,15 @@ vec3 flow(vec3 p, float t){
 }
 void main(){
   float s = aSF.x, tip = aSF.y;
+  if (uReveal > 0.5 && aPos.y > uRevealY) {
+    gl_Position = vec4(3.0, 3.0, 3.0, 1.0);
+    gl_PointSize = 1.0;
+    vC = vec4(0.0);
+    return;
+  }
+  float edge = 1.0 - smoothstep(0.0, 0.14, abs(aPos.y - uRevealY));
   vec3 p = aPos;
+  if (uFlowerScale < 0.999) p = vec3(0.0, -1.25, 0.2) + (p - vec3(0.12, -2.5, -0.35)) * uFlowerScale;
   p += 0.045 * flow(p, uT);                                   // slow breathing wobble
   p += 0.012 * flow(p*3.7 + 4.0, uT*1.9);                     // finer ripple over the surface
   p += 0.0035 * vec3(sin(uT*2.3 + s*90.0), cos(uT*2.9 + s*70.0), sin(uT*1.7 + s*50.0));  // grain shimmer
@@ -289,9 +360,9 @@ void main(){
   p += tip * hv;
   vec3 q = uR * p;
   float w = 6.0 - q.z;
-  gl_Position = vec4(q.x*uF/uAsp, (q.y + 0.22)*uF, (-q.z*0.15 - uBias)*w, w);
-  gl_PointSize = uPs * 6.0 / w;
-  vC = vec4(aCol, uAlpha * (1.0 - 0.45*tip));
+  gl_Position = vec4(q.x*uF/uAsp + uShiftX, (q.y + 0.22)*uF + uShiftY, (-q.z*0.15 - uBias)*w, w);
+  gl_PointSize = uPs * 6.0 / w * (1.0 + edge * uReveal * 1.8);
+  vC = vec4(mix(aCol, vec3(1.0, 0.34, 0.72), edge * uReveal), uAlpha * (1.0 - 0.45*tip));
 }`;
 const FS = `precision mediump float; varying vec4 vC; void main(){ gl_FragColor = vC; }`;
 function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
@@ -299,10 +370,10 @@ const prog = gl.createProgram();
 gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
 gl.linkProgram(prog); gl.useProgram(prog);
 const loc = {}; for (const n of ['aPos', 'aCol', 'aVec', 'aSF']) loc[n] = gl.getAttribLocation(prog, n);
-const U = {}; for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair']) U[n] = gl.getUniformLocation(prog, n);
+const U = {}; for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair', 'uRevealY', 'uReveal', 'uFlowerScale', 'uShiftX', 'uShiftY']) U[n] = gl.getUniformLocation(prog, n);
 
 function buf(arr) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return { b, n: arr.length / 11 }; }
-const B = { pts: buf(PTS), hair: buf(HAIR), conn: buf(CONN) };
+const B = { pts: buf(PTS), hair: buf(HAIR), conn: buf(CONN), cat: buf(CAT) };
 function bind(o) {
   gl.bindBuffer(gl.ARRAY_BUFFER, o.b); const S = 44;
   gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, S, 0);
@@ -320,6 +391,16 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 const rotation = { x: 0, y: 0 };
+const startBtn = document.getElementById('startBtn');
+const revealDuration = 5200, transitionDuration = 2800;
+let introStartedAt = performance.now(), transitionStartedAt = 0, started = false;
+startBtn.addEventListener('click', () => {
+  if (started) return;
+  started = true;
+  startBtn.disabled = true;
+  transitionStartedAt = performance.now();
+  startBtn.classList.add('leaving');
+});
 let activePointer = null, previousPointer = { x: 0, y: 0 };
 cv.addEventListener('pointerdown', e => {
   activePointer = e.pointerId;
@@ -343,6 +424,11 @@ addEventListener('keydown', e => { if (e.key === ' ') { paused = !paused; e.prev
 
 function frameLoop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) t += dt;
+  const revealProgress = clamp((now - introStartedAt) / revealDuration);
+  const transitionProgress = started ? clamp((now - transitionStartedAt) / transitionDuration) : 0;
+  const transitionEase = transitionProgress * transitionProgress * (3 - 2 * transitionProgress);
+  if (revealProgress >= 1 && !started) startBtn.classList.add('visible');
+  else startBtn.classList.remove('visible');
   const ay = Math.sin(t * 0.23) * 0.10 + rotation.y, ax = Math.sin(t * 0.17 + 1) * 0.04 + rotation.x;
   const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
   // R = Rx * Ry  (column-major)
@@ -353,9 +439,14 @@ function frameLoop(now) {
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   gl.uniformMatrix3fv(U.uR, false, R);
   gl.uniform1f(U.uT, t); gl.uniform1f(U.uAsp, asp);
-  gl.uniform1f(U.uF, Math.min(6 / 2.0, 6 * Math.max(asp, 0.55) / 1.8));
+  gl.uniform1f(U.uF, Math.min(6 / 2.0, 6 * Math.max(asp, 0.55) / 1.8) * (1 - 0.22 * transitionEase));
+  gl.uniform1f(U.uShiftX, 0.3 * clamp((0.9 - asp) / 0.5) * transitionEase);
+  gl.uniform1f(U.uShiftY, -0.38 * transitionEase);
   gl.uniform1f(U.uPs, Math.max(1.6, Math.min(cv.height, cv.width * 1.2) / 900 * 2.5));
   gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55));
+  gl.uniform1f(U.uRevealY, -2.8 + 5.3 * revealProgress);
+  gl.uniform1f(U.uReveal, started ? 0 : 1);
+  gl.uniform1f(U.uFlowerScale, 1 - 0.38 * transitionEase);
 
   gl.disable(gl.BLEND); gl.depthMask(true);
   gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uBias, 0);
@@ -366,6 +457,11 @@ function frameLoop(now) {
   bind(B.conn); gl.drawArrays(gl.LINES, 0, B.conn.n);
   gl.uniform1f(U.uAlpha, 0.7); gl.uniform1f(U.uBias, 0.004);
   bind(B.hair); gl.drawArrays(gl.LINES, 0, B.hair.n);
+  if (started) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    gl.uniform1f(U.uAlpha, transitionEase); gl.uniform1f(U.uBias, 0); gl.uniform1f(U.uReveal, 0); gl.uniform1f(U.uFlowerScale, 1);
+    bind(B.cat); gl.drawArrays(gl.POINTS, 0, B.cat.n);
+  }
   requestAnimationFrame(frameLoop);
 }
 requestAnimationFrame(frameLoop);
