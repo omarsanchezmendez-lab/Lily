@@ -1,0 +1,216 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+body::before {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, #28553a 0%, #142b1e 43%, #000 80%);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.8s ease;
+}
+
+body.cat-scene::before {
+  opacity: 1;
+}
+
+canvas {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#startBtn {
+  position: fixed;
+  z-index: 2;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  left: 50%;
+  padding: 14px 34px;
+  transform: translate(-50%, 16px);
+  border: 1px solid #ff9ac7;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff4f9a, #d91c73);
+  box-shadow: 0 0 28px #ff4f9a88;
+  color: #fff;
+  font: 600 1rem system-ui, sans-serif;
+  letter-spacing: .04em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .5s ease, transform .5s ease;
+  cursor: pointer;
+}
+
+#startBtn.visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#startBtn.leaving {
+  transform: translate(-50%, 16px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#messagePanel {
+  position: fixed;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  padding: clamp(22px, 5vw, 36px);
+  transform: translate(-50%, -46%) scale(.97);
+  border: 1px solid #f7bfd780;
+  border-radius: 26px;
+  background: linear-gradient(150deg, #21131d70, #101a167d);
+  backdrop-filter: blur(.5px);
+  box-shadow: 0 18px 70px #0009, 0 0 36px #ff8cbe22;
+  color: #fff;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .8s ease, transform .8s ease, visibility .8s;
+}
+
+#messagePanel.visible {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+  visibility: visible;
+}
+
+#messagePanel h1 {
+  margin: 0 0 14px;
+  color: #ffd2e6;
+  font: 700 clamp(1.7rem, 7vw, 2.4rem)/1.1 Georgia, serif;
+  text-shadow: 0 0 22px #ff6fa888;
+}
+
+#messagePanel p {
+  max-width: 34ch;
+  margin: 0 auto 22px;
+  color: #fff5fa;
+  font: 400 1rem/1.55 system-ui, sans-serif;
+  text-shadow: 0 1px 4px #000;
+}
+
+#messagePanel form {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+  pointer-events: auto;
+}
+
+#messagePanel label {
+  display: grid;
+  gap: 7px;
+  color: #ffe4ef;
+  font: 600 .92rem/1.3 system-ui, sans-serif;
+  text-shadow: 0 1px 4px #000;
+}
+
+#messagePanel input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff3b;
+  border-radius: 12px;
+  outline: none;
+  background: #ffffff12;
+  color: #fff;
+  font: 400 1rem system-ui, sans-serif;
+}
+
+#messagePanel input:focus {
+  border-color: #ff9ac7;
+  box-shadow: 0 0 0 3px #ff6fa833;
+}
+
+#messagePanel input[type="date"] {
+  color-scheme: dark;
+}
+
+#messagePanel button {
+  min-height: 48px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff5b9e, #d91c73);
+  box-shadow: 0 8px 24px #d91c7355;
+  color: #fff;
+  font: 700 1rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#messagePanel button:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
+#formStatus {
+  min-height: 1.3em;
+  margin: 0 auto !important;
+  font-size: .9rem !important;
+}
+
+#formStatus.success {
+  color: #b7f5ca !important;
+}
+
+#formStatus.error {
+  color: #ffc0cf !important;
+}
+
+#messagePanel.rotating {
+  opacity: 0;
+  visibility: hidden;
+  transition-duration: .18s;
+}
+
+#rotateHint {
+  margin: 16px 0 0 !important;
+  color: #ffffffb8 !important;
+  font-size: .8rem !important;
+  text-align: center;
+}
+
+@media (max-height: 650px) {
+  #messagePanel {
+    top: auto;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-height: 62dvh;
+    transform: translate(-50%, 14px);
+  }
+
+  #messagePanel.visible {
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 600px) {
+  #messagePanel {
+    top: auto;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    max-height: 62dvh;
+    transform: translate(-50%, 14px) scale(.97);
+  }
+
+  #messagePanel.visible {
+    transform: translate(-50%, 0) scale(1);
+  }
+}
