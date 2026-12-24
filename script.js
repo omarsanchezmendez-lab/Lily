@@ -489,7 +489,8 @@ responseForm.addEventListener('submit', async event => {
 
     responseForm.reset();
     formStatus.className = 'success';
-    formStatus.textContent = '¡Gracias! Tu respuesta se envió correctamente.';
+    formStatus.textContent = '¡Información enviada correctamente! Gracias por tu respuesta.';
+    formStatus.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } catch (error) {
     console.error('No se pudo enviar la respuesta a Formspree:', error);
     formStatus.className = 'error';
