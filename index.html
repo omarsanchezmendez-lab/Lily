@@ -12,7 +12,7 @@
   <main id="messagePanel" aria-labelledby="greeting">
     <h1 id="greeting">Feliz navidad Mariaaan!!</h1>
     <p>Como somos un par de hambreados queria regalarte una comida en el lugar que tu decidas.</p>
-    <form action="https://formspree.io/f/xaejeazy" method="POST">
+    <form action="https://formspree.io/f/xaejeazy" method="POST" target="formResponseFrame">
       <input type="hidden" name="_subject" value="Comida de Navidad">
       <label for="place">¿Qué lugar elegimos?
         <input id="place" name="lugar" type="text" placeholder="Nombre o dirección del lugar" autocomplete="off" required>
@@ -23,6 +23,7 @@
       <button type="submit">Enviar respuesta</button>
       <p id="formStatus" role="status" aria-live="polite"></p>
     </form>
+    <iframe name="formResponseFrame" title="Respuesta del formulario" hidden></iframe>
     <p id="rotateHint">Puedes arrastrar el fondo para girar al gatito.</p>
   </main>
   <script src="script.js" defer></script>

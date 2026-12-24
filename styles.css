@@ -72,7 +72,9 @@ canvas {
   width: min(440px, calc(100vw - 32px));
   max-height: calc(100dvh - 40px);
   overflow: auto;
+  overscroll-behavior-y: contain;
   padding: clamp(22px, 5vw, 36px);
+  -webkit-overflow-scrolling: touch;
   transform: translate(-50%, -46%) scale(.97);
   border: 1px solid #f7bfd780;
   border-radius: 26px;
@@ -113,6 +115,7 @@ canvas {
   gap: 14px;
   text-align: left;
   pointer-events: auto;
+  touch-action: pan-y;
 }
 
 #messagePanel label {
@@ -206,7 +209,7 @@ canvas {
   #messagePanel {
     top: auto;
     bottom: max(14px, env(safe-area-inset-bottom));
-    max-height: 62dvh;
+    max-height: 75dvh;
     transform: translate(-50%, 14px) scale(.97);
   }
 
