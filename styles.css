@@ -122,6 +122,7 @@ canvas {
 
 #messagePanel label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 7px;
   color: #ffe4ef;
@@ -150,6 +151,10 @@ canvas {
 }
 
 #messagePanel input[type="date"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   color-scheme: dark;
 }
 
@@ -190,8 +195,11 @@ canvas {
   transition-duration: .18s;
 }
 
-#rotateHint {
-  margin: 16px 0 0 !important;
+#messagePanel #rotateHint {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 16px auto 0 !important;
   color: #ffffffb8 !important;
   font-size: .8rem !important;
   text-align: center;
